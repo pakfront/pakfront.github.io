@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Skybound Renegades • Gunnery Range</title>
+    <script type="module" crossorigin src="./assets/index-Dkijy1cZ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DTwOoEVd.css">
+  </head>
+  <body>
+    <header>
+      <div id="brand">
+        <svg viewBox="0 0 92 50" width="84" fill="currentColor">
+          <path id="wing" d="M0 5H32L28 13H7ZM9 16H27L29 23H15ZM18 26H30L34 33H24Z" />
+          <use href="#wing" transform="translate(92) scale(-1 1)" />
+          <path d="M46 0L52 14L68 15L56 26L60 42L46 33L32 42L36 26L24 15L40 14Z" />
+        </svg>
+        <div>SKYBOUND<small>RENEGADES</small></div>
+      </div>
+      <nav>
+        <button id="sound" title="Toggle engine sound" aria-label="Toggle sound">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path id="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14" />
+          </svg>
+        </button>
+        <button id="setup" title="Controls and settings" aria-label="Controls and settings">
+          <svg viewBox="0 0 24 24">
+            <path d="M3 6h4m4 0h10M3 12h10m4 0h4M3 18h4m4 0h10" />
+            <circle cx="9" cy="6" r="2" />
+            <circle cx="15" cy="12" r="2" />
+            <circle cx="9" cy="18" r="2" />
+          </svg>
+        </button>
+        <button id="fullscreen" title="Fullscreen" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3h6v6M21 15v6h-6M9 21H3v-6" /></svg>
+        </button>
+        <button hidden id="pause" aria-label="Pause">
+          <svg viewBox="0 0 24 24"><path d="M9 5v14m6-14v14" stroke-width="4" /></svg>
+        </button>
+      </nav>
+    </header>
+    <div id="launch">
+      <button id="mode" title="Switch flight mode (G)">
+        <span id="status">Gunnery range</span>
+      </button>
+      <button id="start">
+        <svg viewBox="0 0 20 20" width="18"><path d="M4 2v16l13-8Z" /></svg><span>Start flight</span>
+      </button>
+      <div id="hint"></div>
+    </div>
+    <div id="range" hidden>
+      <div id="score">DRONES <strong id="tally">00</strong><span id="firePrompt"></span></div>
+      <div id="drone" hidden><span id="distance"></span></div>
+      <div id="lead" hidden></div>
+      <div id="feedback" hidden></div>
+    </div>
+    <div id="warning" hidden>STALL</div>
+    <div id="lookNotice" role="status" hidden></div>
+    <dialog>
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2>Flight controls</h2>
+      <p id="device"></p>
+      <output></output>
+      <div id="ranges"></div>
+      <label>Invert pitch <input id="invert" type="checkbox" /></label>
+      <label>Invert vertical look <input id="invertLook" type="checkbox" /></label>
+      <label>Look into turns <input id="turnLook" type="checkbox" /></label>
+      <label>Show lead cue <input id="showLead" type="checkbox" /></label>
+      <p>Select a binding below, then press the new button on your controller.</p>
+      <div id="bindings"></div>
+      <footer>
+        <button id="defaults">Restore defaults</button><button id="reset">Restart flight</button>
+      </footer>
+    </dialog>
+  </body>
+</html>
