@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>Skybound Renegades • Air Duel</title>
-    <script type="module" crossorigin src="./assets/index-DmNyMdH-.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-CvKiiqck.css">
+    <script type="module" crossorigin src="./assets/index-UJsEmUrq.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DZ9TollE.css">
   </head>
   <body>
     <div id="blackout" aria-hidden="true"></div>
@@ -20,6 +20,9 @@
         <div>SKYBOUND<small>RENEGADES</small></div>
       </div>
       <nav>
+        <button id="category" title="Switch between Combat and Civil">
+          <span>Combat</span><span>Civil</span><kbd id="categoryKey">M</kbd>
+        </button>
         <button id="sound" title="Toggle engine sound" aria-label="Toggle sound">
           <svg viewBox="0 0 24 24">
             <path d="M3 9h4l5-4v14l-5-4H3z" />
@@ -42,6 +45,14 @@
         </button>
       </nav>
     </header>
+    <aside id="briefing" aria-labelledby="briefTitle" aria-live="polite" aria-atomic="true" hidden>
+      <div class="briefLabel">Flight brief <span id="briefIndex"></span></div>
+      <h2 id="briefTitle"></h2>
+      <p id="briefText"></p>
+      <div id="briefKeys"></div>
+      <div id="modeHelp"></div>
+      <div id="civilKeys" hidden></div>
+    </aside>
     <div id="summary" role="status">
       <div id="result" hidden></div>
       <div id="debrief" hidden>
@@ -58,8 +69,23 @@
       </div>
       <div id="controlTables"></div>
     </section>
+    <aside id="hangar" aria-labelledby="planeName" hidden>
+      <div class="briefLabel">Aircraft <span id="planeIndex"></span></div>
+      <h2 id="planeName"></h2>
+      <canvas id="turntable" aria-hidden="true"></canvas>
+      <div id="specs">
+        <span>Cruise<b id="cruise"></b></span>
+        <span>Lift-off<b id="lift"></b></span>
+        <span>Stall<b id="stall"></b></span>
+      </div>
+      <div id="study" hidden>
+        <button id="airframe" title="Switch aircraft"></button>
+        <button id="vista">Next view</button>
+      </div>
+    </aside>
     <div id="launch">
-      <button id="mode" title="Switch flight mode (G)">
+      <div id="scenes" role="group" aria-label="Choose scene" hidden></div>
+      <button id="mode" title="Next scene (G)">
         <span id="status">Air duel</span>
       </button>
       <button id="start">
@@ -67,6 +93,7 @@
       </button>
       <div id="hint"></div>
     </div>
+    <div id="landmark" hidden><span id="landmarkName"></span></div>
     <div id="range" hidden>
       <div id="duel" hidden>
         <div>
@@ -122,6 +149,8 @@
       aria-label="Aircraft attitude, slip, speed, altitude and vertical speed"
       hidden
     ></div>
+    <div id="flightMode" hidden></div>
+    <div id="groundHint" hidden></div>
     <div id="warning" hidden>STALL</div>
     <div id="lookNotice" role="status" hidden></div>
     <dialog>
@@ -129,11 +158,14 @@
       <h2>Flight controls</h2>
       <p id="device"></p>
       <output></output>
+      <label><span id="timeLabel"></span><input id="time" type="range" min="0" max="24" step="0.25" /></label>
+      <label><span id="timeSpeedLabel"></span><input id="timeSpeed" type="range" min="0" max="240" step="6" /></label>
       <div id="ranges"></div>
       <label>Invert pitch <input id="invert" type="checkbox" /></label>
       <label>Invert vertical look <input id="invertLook" type="checkbox" /></label>
       <label>Look into turns <input id="turnLook" type="checkbox" /></label>
       <label>Show lead cue <input id="showLead" type="checkbox" /></label>
+      <label>Cockpit shadows <input id="cockpitShadows" type="checkbox" /></label>
       <p>Select a binding below, then press the new button on your controller.</p>
       <div id="bindings"></div>
       <footer>
