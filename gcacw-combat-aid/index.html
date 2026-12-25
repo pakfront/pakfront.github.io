@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#24372d">
+  <meta name="description" content="A table-ready GCACW combat modifier worksheet with a visual flanking hex helper.">
+  <title>GCACW Combat Aid</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4 56 18v28L32 60 8 46V18z' fill='%23d7c29a' stroke='%2324372d' stroke-width='5'/%3E%3Cpath d='M21 31h22M32 20v24' stroke='%238a2e2e' stroke-width='6' stroke-linecap='round'/%3E%3C/svg%3E">
+  <script>
+    try {
+      if (localStorage.getItem("gcacw-theme") === "light") document.documentElement.dataset.theme = "light";
+    } catch (_) {}
+  </script>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow"><a href="https://mmpgamers.com/gcacw-c-14" target="_blank" rel="noopener noreferrer">Great Campaigns of the American Civil War ↗</a></p>
+      <h1>Combat Aid</h1>
+    </div>
+    <div class="header-actions">
+      <button class="button button-quiet" id="theme-toggle" type="button" aria-pressed="true">Dark mode</button>
+      <button class="button button-quiet" id="share-state" type="button">Share worksheet</button>
+      <button class="button button-quiet" id="reset-all" type="button">Reset worksheet</button>
+    </div>
+  </header>
+
+  <p id="share-notice" class="share-notice" role="status" hidden></p>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <h2 id="share-title">Share worksheet</h2>
+    <p>Send this link to another player to open the same combat values and flank diagram.</p>
+    <label>Share link<input id="share-url" type="text" readonly></label>
+    <p id="share-status" role="status"></p>
+    <div class="header-actions">
+      <button class="button" id="copy-share" type="button">Copy link</button>
+      <form method="dialog"><button class="button" type="submit">Close</button></form>
+    </div>
+  </dialog>
+
+  <nav class="tabs" aria-label="Combat aid tools">
+    <button class="tab is-active" type="button" role="tab" aria-selected="true" aria-controls="combat-panel" id="combat-tab" data-tab="combat">Combat worksheet</button>
+    <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="flank-panel" id="flank-tab" data-tab="flank">Flanking diagram <span class="tab-count" id="flank-tab-count">0</span></button>
+    <button class="tab" type="button" role="tab" aria-selected="false" aria-controls="movement-panel" id="movement-tab" data-tab="movement">Movement</button>
+  </nav>
+
+  <main>
+    <section class="tab-panel is-active" id="combat-panel" role="tabpanel" aria-labelledby="combat-tab">
+      <div class="result-strip" aria-live="polite">
+        <div class="result-main">
+          <span class="result-label">Final attacker DRM</span>
+          <strong id="final-drm">+0</strong>
+        </div>
+        <div class="result-stat"><span>Combat ratio</span><b id="combat-ratio">1:1</b></div>
+        <div class="result-stat"><span>Artillery difference</span><b id="artillery-diff">0</b></div>
+        <div class="result-stat"><span>Flank DRM</span><b id="flank-drm-summary">+0</b></div>
+      </div>
+
+      <div class="workspace-grid">
+        <div class="stack">
+          <section class="card force-card attacker-card">
+            <div class="card-heading">
+              <div><span class="side-tag">Attacker</span><h2>Attacking force</h2></div>
+              <div class="force-total"><span>Modified CV</span><b id="attacker-cv">8</b></div>
+            </div>
+            <div class="field-grid compact-grid">
+              <label>Tactics<input id="attacker-tactics" type="number" step="1" value="2"></label>
+              <label>Attack type<select id="attack-type"></select></label>
+              <label>Infantry CV<input id="attacker-inf" type="number" min="0" step="0.5" value="8"></label>
+              <label>Cavalry CV<input id="attacker-cav" type="number" min="0" step="0.5" value="0"></label>
+              <label>Artillery<input id="attacker-art" type="number" min="0" step="0.5" value="1"></label>
+              <label>Multiplier<input id="attacker-mult" type="number" min="0" step="0.5" value="1"></label>
+            </div>
+            <div class="inline-results"><span>Modified artillery <b id="attacker-art-mod">1</b></span><span>Cavalry / total <b id="attacker-cav-ratio">0%</b></span></div>
+          </section>
+
+          <section class="card force-card defender-card">
+            <div class="card-heading">
+              <div><span class="side-tag">Defender</span><h2>Defending force</h2></div>
+              <div class="force-total"><span>Modified CV</span><b id="defender-cv">4</b></div>
+            </div>
+            <div class="field-grid defender-basics">
+              <label>Tactics<input id="defender-tactics" type="number" step="1" value="2"></label>
+              <label>Hex terrain<select id="defender-terrain"></select></label>
+              <label>Attacked hexside<select id="defender-hexside"></select></label>
+              <label class="check-field"><input id="redoubt" type="checkbox"><span>In redoubt <small>×1.5</small></span></label>
+            </div>
+            <div class="unit-table" role="group" aria-label="Defender combat values by entrenchment">
+              <div class="unit-row unit-head"><span>Entrenchment</span><span>Inf CV</span><span>Cav CV</span><span>Art</span><span>×</span></div>
+              <div id="defender-rows"></div>
+            </div>
+            <div class="inline-results"><span>Modified artillery <b id="defender-art-mod">2</b></span><span>Cavalry / total <b id="defender-cav-ratio">0%</b></span></div>
+          </section>
+        </div>
+
+        <aside class="stack">
+          <section class="card">
+            <div class="card-heading"><div><span class="section-number">01</span><h2>Core modifiers</h2></div></div>
+            <div class="modifier-list">
+              <div><span>Tactics difference</span><b id="mod-tactics">0</b></div>
+              <div><span>Combat ratio modifier</span><b id="mod-ratio">0</b></div>
+              <div class="modifier-control">
+                <span>Artillery result <small id="artillery-table-note">Table: −2</small></span>
+                <select id="artillery-resolved" aria-label="Resolved artillery modifier"></select>
+              </div>
+              <div><span>Attack type</span><b id="mod-attack-type">0</b></div>
+            </div>
+          </section>
+
+          <section class="card flank-compact">
+            <div class="card-heading"><div><span class="section-number">02</span><h2>Flank</h2></div><button class="text-button" type="button" data-open-flank>Edit diagram</button></div>
+            <div class="flank-meter"><div id="flank-meter-fill"></div></div>
+            <p><b id="flank-count">0</b> of 6 adjacent hexes covered after ZOC and terrain checks</p>
+            <div class="field-grid two-col">
+              <label>Automatic reductions<input id="flank-removed" type="number" min="0" max="3" step="1" value="0"></label>
+              <label class="check-field"><input id="cav-adjusted" type="checkbox"><span>Active attacker is cavalry</span></label>
+              <label class="check-field"><input id="flanks-refused" type="checkbox"><span>Flanks refused</span></label>
+              <div class="mini-result"><span>Final flank</span><b id="final-flank">+0</b></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-heading"><div><span class="section-number">03</span><h2>Other modifiers</h2></div></div>
+            <div class="field-grid two-col modifier-fields">
+              <label>Rain<select id="rain-mod"></select></label>
+              <label>Other attacker<input id="other-attacker" type="number" step="1" value="0"></label>
+              <label>Bridge / dam / ferry / ford<select id="water-crossing-mod"></select></label>
+              <label>Creek<select id="creek-mod"></select></label>
+              <label>Uphill across ridge / bluff<select id="ridge-mod"></select></label>
+              <label>Uphill into hill<select id="hill-mod"></select></label>
+              <label>Defender in mountain<select id="mountain-mod"></select></label>
+              <label>½ demoralized CV<select id="demoralized-mod"></select></label>
+              <label class="wide-field">Other<input id="other-defender" type="number" step="1" value="0"></label>
+            </div>
+            <p class="rule-note">Creek may be −2 in rain. Hill and mountain exceptions still require rules judgment.</p>
+          </section>
+        </aside>
+      </div>
+
+      <details class="reference-card">
+        <summary>Artillery modifier table</summary>
+        <div class="table-wrap"><table id="artillery-table"></table></div>
+        <p>* Resolve by die roll, then enter the result above.</p>
+      </details>
+    </section>
+
+    <section class="tab-panel" id="flank-panel" role="tabpanel" aria-labelledby="flank-tab" hidden>
+      <section class="card flank-conditions">
+        <div class="card-heading"><div><span class="section-number">Conditions</span><h2>ZOC and flank conditions</h2></div></div>
+        <div class="field-grid four-col">
+          <label class="check-field"><input type="checkbox" id="rain-turn"><span>Rain turn</span></label>
+          <label class="check-field"><input type="checkbox" id="rivers-unfordable"><span>Rivers unfordable</span></label>
+          <div class="threshold-readout"><span>Defender modified CV</span><b id="flank-defender-cv">4</b></div>
+          <div class="threshold-readout"><span>Coverage threshold (¼)</span><b id="flank-threshold">1</b></div>
+        </div>
+      </section>
+      <div class="flank-layout">
+        <section class="card map-card">
+          <div class="card-heading">
+            <div><span class="section-number">Hex ring</span><h2>Choose a hex to edit</h2></div>
+            <div class="legend"><span><i class="dot attacker-dot"></i>Attacker</span><span><i class="dot defender-dot"></i>Defender</span></div>
+          </div>
+          <div class="hex-map" id="hex-map" aria-label="Center defender hex and six adjacent editable hexes"></div>
+          <div class="hexside-key" aria-label="Hexside colors">
+            <span><i class="edge-swatch woods-edge"></i>Woods</span><span><i class="edge-swatch loess-edge"></i>Loess</span><span><i class="edge-swatch creek-edge"></i>Creek</span><span><i class="edge-swatch minor-river-edge"></i>Minor river</span><span><i class="edge-swatch major-river-edge"></i>Major river</span><span><i class="edge-swatch water-edge"></i>All-water</span>
+          </div>
+          <p class="map-hint">Each outer unit projects ZOC into its two neighboring outer hexes. Edit the center-facing hexside and the clockwise ring hexside for every outer hex.</p>
+        </section>
+
+        <aside class="stack">
+          <section class="card hex-editor">
+            <div class="card-heading"><div><span class="section-number" id="hex-position-label">North</span><h2 id="hex-editor-title">Edit adjacent hex</h2></div></div>
+            <div id="outer-hex-editor">
+              <div class="segmented" role="group" aria-label="Hex occupancy">
+                <button type="button" data-occupancy="empty">Empty</button>
+                <button type="button" data-occupancy="attacker">Attacker</button>
+                <button type="button" data-occupancy="defender">Defender</button>
+                <button type="button" data-occupancy="offmap">Off map</button>
+              </div>
+              <div class="field-grid">
+                <label>Hex terrain<select id="hex-terrain"></select></label>
+                <label>Unit Combat Value<input type="number" min="0" step="0.5" id="hex-unit-cv" value="2"></label>
+                <label class="check-field"><input type="checkbox" id="hex-demoralized"><span>Unit demoralized</span></label>
+                <label class="check-field"><input type="checkbox" id="hex-primary"><span>Primary attack hex</span></label>
+              </div>
+              <h3 class="editor-subhead">Hexside toward defender</h3>
+              <div class="field-grid">
+                <label>Hexside feature<select id="hex-center-barrier"></select></label>
+                <label>Crossing / route<select id="hex-center-crossing"></select></label>
+              </div>
+              <h3 class="editor-subhead">Clockwise ring connection</h3>
+              <div class="field-grid">
+                <label>Hexside feature<select id="hex-ring-barrier"></select></label>
+                <label>Crossing / route<select id="hex-ring-crossing"></select></label>
+              </div>
+              <h3 class="editor-subhead">ZOC from outside the diagram</h3>
+              <div class="field-grid">
+                <label>External ZOC<select id="hex-external-zoc"></select></label>
+                <label>Contributing CV<input type="number" min="0" step="0.5" id="hex-external-cv" value="0"></label>
+              </div>
+              <div class="hex-ruling" id="hex-ruling"></div>
+            </div>
+            <div id="center-hex-editor" hidden>
+              <label>Defender hex terrain<select id="center-terrain"></select></label>
+              <p class="rule-note">This selection is shared with the combat worksheet.</p>
+            </div>
+          </section>
+
+          <section class="card flank-result-card">
+            <span class="result-label">Visual flank result</span>
+            <strong id="visual-flank-result">+0</strong>
+            <div class="flank-breakdown" id="flank-breakdown"></div>
+            <button class="button" type="button" data-open-combat>Return to combat worksheet</button>
+          </section>
+        </aside>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="movement-panel" role="tabpanel" aria-labelledby="movement-tab" hidden>
+      <div class="movement-heading"><div><h2>Movement &amp; march</h2><p class="rule-note">Calculate one unit’s march or its allowance during a leader activation. Enter actual die rolls below.</p></div><button class="button" id="move-reset" type="button">Reset movement</button></div>
+      <div class="result-strip" aria-live="polite">
+        <div class="result-main"><span class="result-label">Final movement MP</span><strong id="move-total">—</strong></div>
+        <div class="result-stat"><span>Distance DRM</span><b id="move-distance-drm">0</b></div>
+        <div class="result-stat"><span>Base allowance</span><b id="move-base">—</b></div>
+        <div class="result-stat"><span>Fatigue</span><b id="move-fatigue-result">0 → 1</b></div>
+      </div>
+      <p id="move-status" class="rule-note" role="status"></p>
+      <div class="workspace-grid movement-grid">
+        <div class="stack">
+          <section class="card">
+            <div class="card-heading"><div><span class="section-number">01</span><h2>Movement allowance</h2></div></div>
+            <div class="field-grid"><label>Army<select id="move-side" data-movement="side"><option value="USA">Union</option><option value="CSA">Confederate</option></select></label><label>Unit type<select id="move-unit" data-movement="unit"><option value="infantry">Infantry</option><option value="artillery">Artillery</option><option value="cavalry">Cavalry / mounted infantry</option></select></label><label>Game<select id="move-game" data-movement="game"></select></label><label>Leader activation<select id="move-leader" data-movement="leader"></select></label><label class="check-field"><input id="move-btcDates" data-movement="btcDates" type="checkbox"><span>BTC: November 15–17, 1862</span></label></div>
+            <p class="rule-note">Choose the army, unit, game, and leader used to determine movement points. These choices also apply to the extended march rules.</p>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><span class="section-number">02</span><h2>Movement roll</h2></div><b id="move-formula">1D6</b></div>
+            <div class="field-grid"><label>Movement die 1<input id="move-distance1" data-movement="distance1" type="number" min="1" max="6" step="1" placeholder="1–6"></label><label>Movement die 2<input id="move-distance2" data-movement="distance2" type="number" min="1" max="6" step="1" placeholder="1–6"></label></div>
+            <p class="rule-note">Distance DRM applies to the dice sum. Mounted infantry uses the cavalry allowance where permitted by the game’s rules.</p>
+          </section>
+          <section class="card">
+            <div class="card-heading"><div><span class="section-number">03</span><h2>Force march</h2></div></div>
+            <label class="check-field"><input id="move-force" data-movement="force" type="checkbox"><span>Declare force march</span></label>
+            <p id="move-force-note" class="rule-note"></p>
+            <div class="field-grid movement-roll-fields"><label>Force march die 1<input id="move-force1" data-movement="force1" type="number" min="1" max="6" step="1" placeholder="1–6"></label><label>Force march die 2<input id="move-force2" data-movement="force2" type="number" min="1" max="6" step="1" placeholder="1–6"></label></div>
+            <p id="move-force-result" class="movement-result" role="status"></p>
+          </section>
+        </div>
+        <aside class="stack">
+          <section class="card">
+            <div class="card-heading"><div><span class="section-number">Extended march</span><h2>Extended march</h2></div><div class="force-total"><span>Roll DRM</span><b id="move-extended-drm">—</b></div></div>
+            <div class="field-grid"><label>Starting fatigue<select id="move-fatigue" data-movement="fatigue"><option value="0">0</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><label>Fatigue after march<select id="move-fatigueAfter" data-movement="fatigueAfter"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label><label>Strength marker<select id="move-organized" data-movement="organized"><option value="true">Organized</option><option value="false">Disorganized</option></select></label><label>Starting manpower<input id="move-manpower" data-movement="manpower" type="number" min="1" max="99" step="1" placeholder="1–99"></label><label>Exhaustion state<select id="move-exhausted" data-movement="exhausted"><option value="false">Unexhausted</option><option value="true">Exhausted</option></select></label><label class="check-field"><input id="move-optional" data-movement="optional" type="checkbox"><span>Use optional organized fatigue-4 march</span></label></div>
+            <p id="move-extended-status" class="movement-result" role="status"></p>
+            <div class="movement-chart-wrap"><table class="movement-chart" aria-label="Extended march fatigue modifiers"><thead><tr><th scope="col">Exhaustion state</th><th scope="col">Into F-2</th><th scope="col">Into F-3</th><th scope="col">Into F-4</th></tr></thead><tbody><tr><th scope="row">Unexhausted</th><td>No check</td><td>Check +0</td><td>Check +1</td></tr><tr><th scope="row">Exhausted</th><td>Check +0</td><td>Check +1</td><td>Check +3</td></tr></tbody></table></div>
+            <p id="move-failure-threshold" class="rule-note"></p>
+            <h3 class="editor-subhead">March conditions</h3>
+            <div class="field-grid"><label class="check-field"><input id="move-garrison" data-movement="garrison" type="checkbox"><span>Outside Army of the Potomac / non-Regular Army (RWH)</span></label><label class="check-field"><input id="move-heat" data-movement="heat" type="checkbox"><span>Heat event in effect</span></label><label class="check-field"><input id="move-supply" data-movement="supply" type="checkbox"><span>Out of supply (Advanced Game)</span></label><label class="check-field"><input id="move-early" data-movement="early" type="checkbox"><span>AGA: 1861 scenario</span></label><label class="check-field"><input id="move-retreat" data-movement="retreat" type="checkbox"><span>AGA: Retreat March (scenario 2, 5, 6 or 7)</span></label></div>
+            <p class="rule-note">Starting and resulting fatigue stay linked: a march adds one level. Organization and manpower select the chart column; fatigue and conditions determine the DRM.</p>
+            <p id="move-modified-roll" class="rule-note"></p>
+            <div id="move-modifiers" class="modifier-list"></div>
+            <div id="move-extended-roll-controls" class="field-grid movement-roll-fields"><label>Extended march die<input id="move-extendedRoll" data-movement="extendedRoll" type="number" min="1" max="6" step="1" placeholder="1–6"></label></div>
+            <div id="move-extended-chart" class="movement-chart-wrap"><table class="movement-chart" aria-label="Selected extended march chart column"><thead><tr><th scope="col">Modified roll</th><th scope="col" id="move-chart-column"></th></tr></thead><tbody id="move-chart-rows"></tbody></table></div>
+            <p id="move-extended-result" class="movement-result" role="status"></p>
+            <p class="rule-note">Required when normal fatigue reaches 3–4, or exhausted fatigue reaches 2–4. Uses strength and manpower before the march.</p>
+          </section>
+          <section class="card"><h2>After the march</h2><p id="move-remaining" class="movement-result" role="status"></p><p class="rule-note">Each march adds one fatigue. Allowance does not include terrain costs, friendly-occupied hex penalties, or strategic movement.</p></section>
+        </aside>
+      </div>
+      <p class="rule-note">Source: GCACW Series Rules §5.1 and Charts &amp; Tables v1.6, page 4. Apply any additional scenario-specific rules.</p>
+    </section>
+  </main>
+
+  <footer>Selections are saved on this device. Rules judgments remain with the players.</footer>
+  <script src="flank-rules.js"></script>
+  <script src="app.js"></script>
+  <script src="movement.js"></script>
+</body>
+</html>
